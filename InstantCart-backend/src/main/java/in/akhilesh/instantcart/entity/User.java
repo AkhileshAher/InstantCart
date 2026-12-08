@@ -38,9 +38,6 @@ public class User implements UserDetails {
     @Column(name = "avatar_url")
     private String avatar = "https://placehold.net/avatar-5.png";
 
-    @Column(nullable = false)
-    private boolean emailVerified = false;
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private UserRole role = UserRole.CUSTOMER;

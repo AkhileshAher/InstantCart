@@ -35,62 +35,76 @@ public class AuthController {
         return ResponseEntity.ok(response);
     }
 
+
     @PostMapping("/register")
-    public ResponseEntity<String> register(@Valid @RequestBody RegisterRequest request) {
+    public ResponseEntity<String> register(
+            @Valid @RequestBody RegisterRequest request
+    ) {
 
-        authenticationService.register(request);
-        return ResponseEntity.ok(
-                "Registration successful. OTP sent to your email."
-        );
-    }
-
-    @PostMapping("/verify-registration")
-    public ResponseEntity<String> verifyRegistration(
-            @Valid @RequestBody OtpRequest request) {
-
-        LoginResponse result =
-                authenticationService.verifyRegistrationOtp(request);
+        LoginResponse result = authenticationService.register(request);
 
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE,
-                        createAccessCookie(result.getAccessToken()).toString())
-                .header(HttpHeaders.SET_COOKIE,
-                        createRefreshCookie(result.getRefreshToken()).toString())
-                .body("Email verified successfully. You are now logged in.");
+                .header(
+                        HttpHeaders.SET_COOKIE,
+                        createAccessCookie(result.getAccessToken()).toString()
+                )
+                .header(
+                        HttpHeaders.SET_COOKIE,
+                        createRefreshCookie(result.getRefreshToken()).toString()
+                )
+                .body("Registration successful. You are now logged in.");
     }
-
-
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest request) {
+    public ResponseEntity<String> login(
+            @Valid @RequestBody LoginRequest request
+    ) {
         LoginResponse result = authenticationService.login(request);
+
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE,
-                        createAccessCookie(result.getAccessToken()).toString())
-                .header(HttpHeaders.SET_COOKIE,
-                        createRefreshCookie(result.getRefreshToken()).toString())
+                .header(
+                        HttpHeaders.SET_COOKIE,
+                        createAccessCookie(result.getAccessToken()).toString()
+                )
+                .header(
+                        HttpHeaders.SET_COOKIE,
+                        createRefreshCookie(result.getRefreshToken()).toString()
+                )
                 .body("Login successful");
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<?> refreshToken(@CookieValue(name = "refresh-token", required = false) String refreshToken) {
+    public ResponseEntity<String> refreshToken(
+            @CookieValue(name = "refresh-token", required = false)
+            String refreshToken
+    ) {
 
         if (refreshToken == null || refreshToken.isBlank()) {
-            return ResponseEntity.status(401).body("Refresh token missing");
+            return ResponseEntity.status(401)
+                    .body("Refresh token missing");
         }
 
-        LoginResponse result = authenticationService.refreshToken(refreshToken);
+        LoginResponse result =
+                authenticationService.refreshToken(refreshToken);
 
         return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE,
-                        createAccessCookie(result.getAccessToken()).toString())
-                .header(HttpHeaders.SET_COOKIE,
-                        createRefreshCookie(result.getRefreshToken()).toString())
+                .header(
+                        HttpHeaders.SET_COOKIE,
+                        createAccessCookie(result.getAccessToken()).toString()
+                )
+                .header(
+                        HttpHeaders.SET_COOKIE,
+                        createRefreshCookie(result.getRefreshToken()).toString()
+                )
                 .body("Token refreshed successfully");
     }
 
     @PostMapping("/logout")
-    public ResponseEntity<String> logout(@CookieValue(name = "refresh-token", required = false) String refreshToken) {
+    public ResponseEntity<String> logout(
+            @CookieValue(name = "refresh-token", required = false)
+            String refreshToken
+    ) {
+
         if (refreshToken != null && !refreshToken.isBlank()) {
             authenticationService.logout(refreshToken);
         }
@@ -136,5 +150,4 @@ public class AuthController {
                 .maxAge(Duration.ofDays(7))
                 .build();
     }
-
 }

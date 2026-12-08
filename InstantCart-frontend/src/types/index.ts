@@ -10,14 +10,14 @@ export interface User {
 }
 
 export interface Address {
-  id: string;
-  label?: string;
+  id: number;
+  label: string | null;
   addressLine: string;
   city: string;
-  state?: string;
+  state: string | null;
   zip: string;
-  lat?: number;
-  lng?: number;
+  lat: number | null;
+  lng: number | null;
   isDefault: boolean;
 }
 
@@ -39,21 +39,21 @@ export interface Category {
 }
 
 export interface Product {
-  id: number;
-  categoryId: number;
-  categoryName: string;
-  name: string;
-  description?: string;
-  price: number;
-  originalPrice?: number;
-  discountPercent?: number;
-  unit?: string;
-  stock: number;
-  image?: string;
-  isOrganic: boolean;
-  isActive: boolean;
-  rating?: number;
-  reviewCount?: number;
+    id: number;
+    categoryId: number;
+    categoryName: string;
+    name: string;
+    description: string;
+    price: number;
+    originalPrice: number;
+    discountPercent: number;
+    unit: string;
+    stock: number;
+    image: string;
+    isOrganic: boolean;
+    isActive: boolean;
+    rating: number;
+    reviewCount: number;
 }
 
 // Product information returned by the cart API

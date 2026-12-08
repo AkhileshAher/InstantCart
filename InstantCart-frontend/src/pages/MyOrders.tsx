@@ -29,12 +29,11 @@ function MyOrders() {
     const fetchOrders = async () => {
         setLoading(true);
         try {
-            const response = await api.get("/orders", {
+            const response = await api.get("/api/orders", {
                 params: activeTab === "ALL" ? {} : { status: activeTab}
             });
 
-            console.log(response.data);
-            setOrders(response.data);
+            setOrders(response.data.data);
         } catch (error: any) {
             toast.error(error?.response?.data?.message || error?.message || "Failed to fetch orders");
             setOrders([]);

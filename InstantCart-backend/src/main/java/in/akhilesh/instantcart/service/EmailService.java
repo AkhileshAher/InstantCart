@@ -12,8 +12,7 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class EmailService {
 
-    private final JavaMailSender javaMailSender;
-    private final MailSender mailSender;
+    private final JavaMailSender mailSender;
 
     public void sendOtpEmail(String toEmail, String otp) {
 

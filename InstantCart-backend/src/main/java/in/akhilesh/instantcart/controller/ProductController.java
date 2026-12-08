@@ -23,7 +23,20 @@ public class ProductController {
 
     // ---------- public ----------
 
-    @GetMapping
+    @GetMapping("/popular")
+    public ResponseEntity<ApiResponse<List<ProductResponse>>> popularProducts(@RequestParam Integer limit) {
+        List<ProductResponse> productResponses = productService.popularProducts(limit);
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(new ApiResponse<>(
+                        true,
+                        LocalDateTime.now(),
+                        HttpStatus.OK.value(),
+                        "Popular Products fetched Successfully",
+                        productResponses
+                ));
+    }
+
+    @GetMapping("/search")
     public ResponseEntity<ApiResponse<List<ProductResponse>>> search(@RequestParam(required = false) Long categoryId,
                                                                      @RequestParam(defaultValue = "") String q) {
         List<ProductResponse> productResponses = productService.searchProducts(categoryId, q);
@@ -34,6 +47,46 @@ public class ProductController {
                         HttpStatus.OK.value(),
                         "All Products fetched Successfully",
                         productResponses
+                ));
+    }
+
+    @GetMapping("/filter")
+    public ResponseEntity<ApiResponse<List<ProductResponse>>> getProducts(
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) Double minPrice,
+            @RequestParam(required = false) Double maxPrice,
+            @RequestParam(required = false) String sort
+    ) {
+        List<ProductResponse> products = productService.filterProducts(
+                sort,
+                search,
+                category,
+                minPrice,
+                maxPrice
+        );
+
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(new ApiResponse<>(
+                        true,
+                        LocalDateTime.now(),
+                        HttpStatus.OK.value(),
+                        "Popular Products fetched Successfully",
+                        products
+                ));
+
+    }
+
+    @GetMapping("/flash-deals")
+    public ResponseEntity<ApiResponse<List<ProductResponse>>> getFlashDeals() {
+        List<ProductResponse> flashDeals = productService.getFlashDeals();
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(new ApiResponse<>(
+                        true,
+                        LocalDateTime.now(),
+                        HttpStatus.OK.value(),
+                        "Popular Products fetched Successfully",
+                        flashDeals
                 ));
     }
 
