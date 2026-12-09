@@ -12,8 +12,8 @@ function PopularProducts() {
     const [products, setProducts] = useState<Product[]>([]);
 
     useEffect(() => {
-        api.get('/products?limit=8').then(({data}) => {
-            setProducts(data);
+        api.get('/api/products/popular?limit=8').then(({data}) => {
+            setProducts(data.data);
         }).catch((error : any) => {
             toast.error(error.response.data.message || error?.message);
         } )

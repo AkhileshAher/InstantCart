@@ -1,32 +1,18 @@
 package in.akhilesh.instantcart.repository;
 
+import in.akhilesh.instantcart.dto.ProductResponse;
 import in.akhilesh.instantcart.entity.Product;
-import org.bson.types.ObjectId;
-import org.springframework.data.mongodb.repository.MongoRepository;
-import org.springframework.data.mongodb.repository.Query;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 import java.util.List;
-import java.util.Optional;
 
-public interface ProductRepository extends MongoRepository<Product, ObjectId> {
-    List<Product> findByStockGreaterThan(Integer stock);
+public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpecificationExecutor<Product> {
+    boolean existsByCategoryId(Long categoryId);
+    List<Product> findByIsActiveTrueAndNameContainingIgnoreCase(String name);
+    List<Product> findByCategoryIdAndIsActiveTrueAndNameContainingIgnoreCase(Long categoryId, String name);
 
-    List<Product> findByCategoryIgnoreCase(String category);
+    List<Product> findByStockGreaterThan(int stock);
 
-    List<Product> findByVendorId(ObjectId vendorId);
-
-    Optional<Product> findByIdAndVendorId(
-            ObjectId productId,
-            ObjectId vendorId
-    );
-
-    List<Product> findByCategoryIgnoreCaseAndStockGreaterThan(
-            String category,
-            Integer stock
-    );
-
-    @Query("{ 'name': { $regex: ?0, $options: 'i' } }")
-    List<Product> searchProducts(String query);
-
-    long countByStock(int i);
+    long countByStockLessThanEqual(Integer stock);
 }

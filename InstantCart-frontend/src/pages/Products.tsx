@@ -32,8 +32,8 @@ function Products() {
             if (minPrice) params.set("minPrice", minPrice);
             if (maxPrice) params.set("maxPrice", maxPrice);
 
-            const { data } = await api.get(`/products?${params.toString()}`);
-            setProducts(data);
+            const { data } = await api.get(`/api/products/filter?${params.toString()}`);
+            setProducts(data.data);
         } catch (error: any) {
             toast.error(error?.response?.data?.message || error?.message || "Failed to load products");
         } finally {

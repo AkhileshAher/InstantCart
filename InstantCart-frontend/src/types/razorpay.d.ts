@@ -1,4 +1,9 @@
-export {};
+
+interface RazorpayPaymentResponse {
+    razorpay_order_id: string;
+    razorpay_payment_id: string;
+    razorpay_signature: string;
+}
 
 interface RazorpayOptions {
     key: string;
@@ -7,21 +12,39 @@ interface RazorpayOptions {
     name: string;
     description: string;
     order_id: string;
-    handler: (response: any) => void;
+
+    handler: (
+        response: RazorpayPaymentResponse
+    ) => void | Promise<void>;
+
     modal?: {
         ondismiss?: () => void;
     };
+
     theme?: {
-        color?: string;
+        color: string;
+    };
+}
+
+interface RazorpayErrorResponse {
+    error?: {
+        description?: string;
+        code?: string;
+        reason?: string;
     };
 }
 
 interface RazorpayInstance {
     open: () => void;
+
+    on: (
+        event: "payment.failed",
+        callback: (response: RazorpayErrorResponse) => void
+    ) => void;
 }
 
-declare global {
-    interface Window {
-        Razorpay: new (options: RazorpayOptions) => RazorpayInstance;
-    }
+interface Window {
+    Razorpay: new (
+        options: RazorpayOptions
+    ) => RazorpayInstance;
 }
