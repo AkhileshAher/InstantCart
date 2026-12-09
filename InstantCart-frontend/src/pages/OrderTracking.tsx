@@ -1,188 +1,390 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import type { Order } from "../types";
+import type { Order, ApiResponse } from "../types";
+
 import Loading from "../components/Loading";
-import { ArrowLeftIcon, MapPinIcon, PhoneIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  MapPinIcon,
+  PhoneIcon,
+  PackageIcon,
+} from "lucide-react";
+
 import OrderOTP from "../components/OrderTracking/OrderOTP";
 import LiveMap from "../components/OrderTracking/LiveMap";
 import OrderTimeLine from "../components/OrderTracking/OrderTimeLine";
+
 import api from "../config/api";
 import toast from "react-hot-toast";
 
+type LiveLocation = {
+  lat: number;
+  lng: number;
+};
+
 function OrderTracking() {
-    const currency = "₹";
-    const { id } = useParams();
-    const navigate = useNavigate();
+  const currency = "₹";
 
-    const [order, setOrder] = useState<Order | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [liveLocation, setLiveLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const { id } = useParams();
+  const navigate = useNavigate();
 
-    useEffect(() => {
-        api.get(`/orders/${id}`)
-            .then((res) => setOrder(res.data))
-            .catch(() => navigate("/orders"))
-            .finally(() => setLoading(false));
-    }, [id, navigate]);
+  const [order, setOrder] = useState<Order | null>(null);
+  const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        if (!order || ["DELIVERED", "CANCELLED", "PLACED"].includes(order.status)) {
-            return;
+  const [liveLocation, setLiveLocation] = useState<LiveLocation | null>(null);
+
+  // Fetch order details.
+  useEffect(() => {
+    if (!id) {
+      navigate("/orders", { replace: true });
+      return;
+    }
+
+    const fetchOrder = async () => {
+      setLoading(true);
+
+      try {
+        const response = await api.get<ApiResponse<Order>>(`/api/orders/${id}`);
+
+        const orderData = response.data.data;
+
+        if (!orderData) {
+          toast.error("Order not found");
+          navigate("/orders", { replace: true });
+          return;
         }
 
-        const fetchLocation = async () => {
-            try {
-                const { data } = await api.get(`/orders/${id}/location`);
+        setOrder(orderData);
+      } catch (error: any) {
+        console.error("Fetch order error:", error);
 
-                if (data.liveLocation?.lat != null && data.liveLocation?.lng != null && data.liveLocation?.updatedAt) {
-                    setLiveLocation({
-                        lat: data.liveLocation.lat,
-                        lng: data.liveLocation.lng,
-                    });
-                }
-            } catch (error: any) {
-                toast.error(error?.response?.data?.message || "Unable to fetch delivery location");
-            }
-        };
+        toast.error(
+          error?.response?.data?.message || "Unable to fetch order details",
+        );
 
-        fetchLocation();
+        navigate("/orders", { replace: true });
+      } finally {
+        setLoading(false);
+      }
+    };
 
-        const interval = setInterval(fetchLocation, 10000);
+    void fetchOrder();
+  }, [id, navigate]);
 
-        return () => clearInterval(interval);
-    }, [id, order?.status]);
+  // Fetch delivery partner's live location.
+  useEffect(() => {
+    if (
+      !id ||
+      !order ||
+      ["DELIVERED", "CANCELLED", "PLACED"].includes(order.status)
+    ) {
+      setLiveLocation(null);
+      return;
+    }
 
-    if (loading) return <Loading />;
-    if (!order) return null;
+    let isActive = true;
 
-    const tax = (order.subTotal ?? 0) * 0.05;
+    const fetchLocation = async () => {
+      try {
+        const response = await api.get(`/api/orders/${id}/location`);
 
-    return (
-        <div className="min-h-screen mb-20 bg-app-cream">
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                <button onClick={() => navigate("/orders")} className="flex items-center gap-2 text-sm text-app-text-light hover:text-app-green mb-6 transition-colors">
-                    <ArrowLeftIcon className="size-4" /> Back to Orders
-                </button>
+        // Support the standard ApiResponse wrapper.
+        const data = response.data?.data ?? response.data;
 
-                <div className="flex items-center justify-between mb-8">
-                    <div>
-                        <h1 className="text-2xl font-semibold text-app-green">
-                            Order #{order.id.slice(-8).toUpperCase()}
-                        </h1>
+        const location = data?.liveLocation;
 
-                        <p className="text-sm text-app-text-light mt-1">
-                            Placed on {new Date(order.createdAt).toLocaleDateString("en-US", {
-                                month: "long",
-                                day: "numeric",
-                                year: "numeric",
-                            })}
-                        </p>
-                    </div>
+        if (
+          location?.lat != null &&
+          location?.lng != null &&
+          location?.updatedAt
+        ) {
+          const lat = Number(location.lat);
+          const lng = Number(location.lng);
 
-                    <span className={`px-4 py-1.5 text-sm font-semibold rounded-full ${order.status === "DELIVERED" ? "bg-green-100 text-green-700" : order.status === "CANCELLED" ? "bg-red-100 text-red-700" : "bg-app-orange/10 text-app-orange"}`}>
-                        {order.status}
-                    </span>
-                </div>
+          if (isActive && Number.isFinite(lat) && Number.isFinite(lng)) {
+            setLiveLocation({ lat, lng });
+          }
+        }
+      } catch (error) {
+        // Avoid showing a toast every 10 seconds.
+        console.error("Unable to fetch delivery location:", error);
+      }
+    };
 
-                <div className="grid lg:grid-cols-3 gap-6">
-                    <div className="lg:col-span-2 space-y-6">
-                        <OrderOTP order={order} />
-                        <LiveMap order={order} liveLocation={liveLocation} />
-                        <OrderTimeLine order={order} />
+    void fetchLocation();
 
-                        {order.deliveryPartner && order.status !== "DELIVERED" && order.status !== "CANCELLED" && (
-                            <div className="bg-white rounded-2xl p-5 flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <div className="size-11 rounded-full bg-app-green flex items-center justify-center">
-                                        <span className="text-white font-semibold text-sm">
-                                            {order.deliveryPartner.name.charAt(0).toUpperCase()}
-                                        </span>
-                                    </div>
+    const interval = setInterval(() => {
+      void fetchLocation();
+    }, 10000);
 
-                                    <div>
-                                        <p className="text-sm font-semibold text-app-green">
-                                            {order.deliveryPartner.name}
-                                        </p>
+    return () => {
+      isActive = false;
+      clearInterval(interval);
+    };
+  }, [id, order?.status]);
 
-                                        <p className="text-xs text-app-text-light capitalize">
-                                            {order.deliveryPartner.vehicleType} · Delivery Partner
-                                        </p>
-                                    </div>
-                                </div>
+  if (loading) {
+    return <Loading />;
+  }
 
-                                <a href={`tel:${order.deliveryPartner.phone}`} className="p-2.5 bg-app-cream rounded-xl hover:bg-app-cream-dark transition-colors">
-                                    <PhoneIcon className="size-4 text-app-green" />
-                                </a>
-                            </div>
-                        )}
-                    </div>
+  if (!order) {
+    return null;
+  }
 
-                    <div className="space-y-5">
-                        <div className="bg-white rounded-2xl p-5">
-                            <h3 className="text-sm font-semibold text-app-green mb-3 flex items-center gap-2">
-                                <MapPinIcon className="size-4" /> Delivery Address
-                            </h3>
+  // Backend order IDs are Long values.
+  const orderId = String(order.id);
 
-                            <p className="text-sm text-app-text-light leading-relaxed">
-                                {order.shippingAddress.label}
-                                <br />
-                                {order.shippingAddress.address}
-                                <br />
-                                {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.zip}
-                            </p>
-                        </div>
+  const orderItems = Array.isArray(order.items) ? order.items : [];
 
-                        <div className="bg-white rounded-2xl p-5">
-                            <h3 className="text-sm font-semibold text-app-green mb-3">
-                                Items ({order.items.length})
-                            </h3>
+  const shippingAddress = order.shippingAddress;
 
-                            <div className="space-y-3">
-                                {order.items.map((item, i) => (
-                                    <div key={i} className="flex items-center gap-3">
-                                        <img src={item.avatar} alt={item.name} className="size-10 rounded-lg object-cover" />
+  const deliveryPartner = order.deliveryPartner;
 
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-sm font-medium text-app-green truncate">{item.name}</p>
-                                            <p className="text-xs text-app-text-light">x{item.quantity}</p>
-                                        </div>
+  // Order item snapshot fields.
+  const getItemDetails = (item: any) => {
+    const name =
+      item.productName || item.name || item.product?.name || "Product";
 
-                                        <span className="text-sm font-semibold">
-                                            {currency}{item.price * item.quantity}
-                                        </span>
-                                    </div>
-                                ))}
-                            </div>
+    const image =
+      item.productImage ||
+      item.imageUrl ||
+      item.avatar ||
+      item.product?.image ||
+      "";
 
-                            <div className="mt-4 pt-3 border-t border-app-border space-y-1.5 text-sm">
-                                <div className="flex justify-between">
-                                    <span className="text-app-text-light">Subtotal</span>
-                                    <span>{currency}{order.subTotal ?? 0}</span>
-                                </div>
-
-                                <div className="flex justify-between">
-                                    <span className="text-app-text-light">Delivery</span>
-                                    <span>
-                                        {order.deliveryFee === 0 ? "Free" : `${currency}${order.deliveryFee}`}
-                                    </span>
-                                </div>
-
-                                <div className="flex justify-between">
-                                    <span className="text-app-text-light">Tax</span>
-                                    <span>{currency}{tax.toFixed(2)}</span>
-                                </div>
-
-                                <div className="flex justify-between pt-2 border-t border-app-border font-semibold text-app-green">
-                                    <span>Total</span>
-                                    <span>{currency}{order.total}</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
+    const price = Number(
+      item.unitPrice ?? item.price ?? item.product?.price ?? 0,
     );
+
+    const quantity = Number(item.quantity ?? 0);
+
+    return {
+      name,
+      image,
+      price,
+      quantity,
+    };
+  };
+
+  const subtotal = Number(order.subTotal ?? 0);
+  const deliveryFee = Number(order.deliveryFee ?? 0);
+  const tax = Math.round(subtotal * 0.05 * 100) / 100;
+  const total = Number(order.total ?? 0);
+
+  const formatAmount = (amount: number) => amount.toFixed(2);
+
+  return (
+    <div className="min-h-screen mb-20 bg-app-cream">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Back Button */}
+        <button
+          type="button"
+          onClick={() => navigate("/orders")}
+          className="flex items-center gap-2 text-sm text-app-text-light hover:text-app-green mb-6 transition-colors"
+        >
+          <ArrowLeftIcon className="size-4" />
+          Back to Orders
+        </button>
+
+        {/* Order Header */}
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-2xl font-semibold text-app-green">
+              Order #{orderId.slice(-8).toUpperCase()}
+            </h1>
+
+            <p className="text-sm text-app-text-light mt-1">
+              Placed on{" "}
+              {order.createdAt
+                ? new Date(order.createdAt).toLocaleDateString("en-US", {
+                    month: "long",
+                    day: "numeric",
+                    year: "numeric",
+                  })
+                : "Date unavailable"}
+            </p>
+          </div>
+
+          <span
+            className={`
+              px-4 py-1.5
+              text-sm font-semibold
+              rounded-full
+              ${
+                order.status === "DELIVERED"
+                  ? "bg-green-100 text-green-700"
+                  : order.status === "CANCELLED"
+                    ? "bg-red-100 text-red-700"
+                    : "bg-app-orange/10 text-app-orange"
+              }
+            `}
+          >
+            {order.status?.replaceAll("_", " ")}
+          </span>
+        </div>
+
+        <div className="grid lg:grid-cols-3 gap-6">
+          {/* Left Section */}
+          <div className="lg:col-span-2 space-y-6">
+            <OrderOTP order={order} />
+
+            <LiveMap order={order} liveLocation={liveLocation} />
+
+            <OrderTimeLine order={order} />
+
+            {/* Delivery Partner */}
+            {deliveryPartner &&
+              order.status !== "DELIVERED" &&
+              order.status !== "CANCELLED" && (
+                <div className="bg-white rounded-2xl p-5 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="size-11 rounded-full bg-app-green flex items-center justify-center">
+                      <span className="text-white font-semibold text-sm">
+                        {deliveryPartner.name?.charAt(0).toUpperCase() || "D"}
+                      </span>
+                    </div>
+
+                    <div>
+                      <p className="text-sm font-semibold text-app-green">
+                        {deliveryPartner.name}
+                      </p>
+
+                      <p className="text-xs text-app-text-light capitalize">
+                        {deliveryPartner.vehicleType || "Delivery"} · Delivery
+                        Partner
+                      </p>
+                    </div>
+                  </div>
+
+                  {deliveryPartner.phone && (
+                    <a
+                      href={`tel:${deliveryPartner.phone}`}
+                      aria-label="Call delivery partner"
+                      className="p-2.5 bg-app-cream rounded-xl hover:bg-app-cream-dark transition-colors"
+                    >
+                      <PhoneIcon className="size-4 text-app-green" />
+                    </a>
+                  )}
+                </div>
+              )}
+          </div>
+
+          {/* Right Section */}
+          <div className="space-y-5">
+            {/* Delivery Address */}
+            <div className="bg-white rounded-2xl p-5">
+              <h3 className="text-sm font-semibold text-app-green mb-3 flex items-center gap-2">
+                <MapPinIcon className="size-4" />
+                Delivery Address
+              </h3>
+
+              {shippingAddress ? (
+                <p className="text-sm text-app-text-light leading-relaxed">
+                  {shippingAddress.label}
+                  <br />
+                  {shippingAddress.addressLine || shippingAddress.address}
+                  <br />
+                  {shippingAddress.city}, {shippingAddress.state}{" "}
+                  {shippingAddress.zip}
+                </p>
+              ) : (
+                <p className="text-sm text-app-text-light">
+                  Address unavailable
+                </p>
+              )}
+            </div>
+
+            {/* Order Items */}
+            <div className="bg-white rounded-2xl p-5">
+              <h3 className="text-sm font-semibold text-app-green mb-3">
+                Items ({orderItems.length})
+              </h3>
+
+              <div className="space-y-3">
+                {orderItems.map((item: any, index) => {
+                  const details = getItemDetails(item);
+
+                  return (
+                    <div
+                      key={item.id ?? index}
+                      className="flex items-center gap-3"
+                    >
+                      {details.image ? (
+                        <img
+                          src={details.image}
+                          alt={details.name}
+                          className="size-10 rounded-lg object-cover"
+                        />
+                      ) : (
+                        <div className="size-10 rounded-lg bg-app-cream flex items-center justify-center">
+                          <PackageIcon className="size-5 text-app-text-light" />
+                        </div>
+                      )}
+
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-app-green truncate">
+                          {details.name}
+                        </p>
+
+                        <p className="text-xs text-app-text-light">
+                          x{details.quantity}
+                        </p>
+                      </div>
+
+                      <span className="text-sm font-semibold">
+                        {currency}
+                        {formatAmount(details.price * details.quantity)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Price Summary */}
+              <div className="mt-4 pt-3 border-t border-app-border space-y-1.5 text-sm">
+                <div className="flex justify-between">
+                  <span className="text-app-text-light">Subtotal</span>
+
+                  <span>
+                    {currency}
+                    {formatAmount(subtotal)}
+                  </span>
+                </div>
+
+                <div className="flex justify-between">
+                  <span className="text-app-text-light">Delivery</span>
+
+                  <span>
+                    {deliveryFee === 0
+                      ? "Free"
+                      : `${currency}${formatAmount(deliveryFee)}`}
+                  </span>
+                </div>
+
+                <div className="flex justify-between">
+                  <span className="text-app-text-light">Tax</span>
+
+                  <span>
+                    {currency}
+                    {formatAmount(tax)}
+                  </span>
+                </div>
+
+                <div className="flex justify-between pt-2 border-t border-app-border font-semibold text-app-green">
+                  <span>Total</span>
+
+                  <span>
+                    {currency}
+                    {formatAmount(total)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export default OrderTracking;

@@ -1,13 +1,14 @@
+
 package in.akhilesh.instantcart.entity;
 
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
-@Getter
-@Setter
 @Entity
 @Table(name = "order_items")
+@Getter
+@Setter
 public class OrderItem {
 
     @Id
@@ -32,15 +33,30 @@ public class OrderItem {
 
     private Double lineTotal;
 
-    public static OrderItem from(Product p, int quantity) {
+    public static OrderItem from(Product product, int quantity) {
+
         OrderItem item = new OrderItem();
-        item.setProduct(p);
-        item.setProductName(p.getName());
-        item.setUnitPrice(p.getPrice());
-        item.setDiscountPercent(p.getDiscountPercent() == null ? 0 : p.getDiscountPercent());
+
+        item.setProduct(product);
+        item.setProductName(product.getName());
+        item.setUnitPrice(product.getPrice());
+
+        int discount = product.getDiscountPercent() == null
+                ? 0
+                : product.getDiscountPercent();
+
+        item.setDiscountPercent(discount);
         item.setQuantity(quantity);
-        item.setLineTotal(item.getUnitPrice()
-                * (1 - item.getDiscountPercent() / 100.0) * quantity);
+
+        double discountedPrice =
+                product.getPrice() * (1 - discount / 100.0);
+
+        double lineTotal = discountedPrice * quantity;
+
+        item.setLineTotal(
+                Math.round(lineTotal * 100.0) / 100.0
+        );
+
         return item;
     }
 }

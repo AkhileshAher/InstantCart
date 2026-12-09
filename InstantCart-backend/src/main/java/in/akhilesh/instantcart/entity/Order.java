@@ -11,7 +11,8 @@ import java.util.List;
 
 @Getter
 @Setter
-@Entity(name = "orders")
+@Entity
+@Table(name = "orders")
 public class Order {
 
     @Id

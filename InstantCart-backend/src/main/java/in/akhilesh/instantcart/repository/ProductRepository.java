@@ -13,4 +13,6 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
     List<Product> findByCategoryIdAndIsActiveTrueAndNameContainingIgnoreCase(Long categoryId, String name);
 
     List<Product> findByStockGreaterThan(int stock);
+
+    long countByStockLessThanEqual(Integer stock);
 }
