@@ -60,15 +60,14 @@ function Register() {
         normalizedPhone,
       );
 
-      toast.success("Account created successfully! Please sign in.");
-
-      navigate("/login", {
-        state: { email: normalizedEmail },
-        replace: true,
-      });
+      navigate("/", { replace: true });
     } catch (error: unknown) {
       const err = error as {
-        response?: { data?: { message?: string } };
+        response?: {
+          data?: {
+            message?: string;
+          };
+        };
         message?: string;
       };
 
@@ -87,20 +86,16 @@ function Register() {
 
   return (
     <main className="min-h-screen w-full bg-[#F7F9FA] flex items-center justify-center p-4 sm:p-6 lg:p-10">
-      {/* Soft Teal Framed Container */}
       <div className="relative w-full max-w-5xl rounded-[28px] bg-[#0B6B6B] p-4 sm:p-8 lg:p-11 shadow-[0_24px_60px_-20px_rgba(11,107,107,0.28)] overflow-hidden">
-        {/* Decorative Pastel Peach Blob (Top Left) */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-16 -left-16 h-64 w-64 rounded-full bg-[#FDD5D2]"
         />
 
-        {/* Inner Split Card */}
         <div className="relative z-10 grid overflow-hidden rounded-2xl bg-white shadow-lg lg:grid-cols-[0.98fr_1.02fr] lg:min-h-[620px]">
-          {/* Left: Clean White Signup Form */}
+          {/* Registration Form */}
           <section className="flex flex-col justify-center px-6 py-9 sm:px-10 lg:px-11">
             <div className="w-full max-w-sm mx-auto">
-              {/* Brand */}
               <Link
                 to="/"
                 className="mb-6 inline-flex items-center gap-2.5 group"
@@ -112,27 +107,29 @@ function Register() {
                     className="h-full w-full object-contain"
                   />
                 </span>
+
                 <span className="text-base font-bold tracking-tight text-[#0B6B6B]">
                   InstantCart
                 </span>
               </Link>
 
-              {/* Heading */}
               <div className="mb-6">
                 <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-[#1E242B]">
                   Welcome to InstantCart
                 </h1>
+
                 <p className="mt-1 text-sm text-zinc-500">
                   Create your account to start shopping fresh.
                 </p>
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-3.5">
-                {/* Full Name */}
+                {/* Name */}
                 <div>
                   <label htmlFor="name" className={labelClass}>
                     Name
                   </label>
+
                   <input
                     id="name"
                     type="text"
@@ -151,6 +148,7 @@ function Register() {
                   <label htmlFor="email" className={labelClass}>
                     Email
                   </label>
+
                   <input
                     id="email"
                     type="email"
@@ -168,6 +166,7 @@ function Register() {
                   <label htmlFor="phone" className={labelClass}>
                     Phone number
                   </label>
+
                   <input
                     id="phone"
                     type="tel"
@@ -186,6 +185,7 @@ function Register() {
                     <label htmlFor="password" className={labelClass}>
                       Password
                     </label>
+
                     <div className="relative">
                       <input
                         id="password"
@@ -198,6 +198,7 @@ function Register() {
                         minLength={8}
                         required
                       />
+
                       <button
                         type="button"
                         onClick={() => setShowPassword((prev) => !prev)}
@@ -219,6 +220,7 @@ function Register() {
                     <label htmlFor="confirmPassword" className={labelClass}>
                       Confirm password
                     </label>
+
                     <div className="relative">
                       <input
                         id="confirmPassword"
@@ -230,6 +232,7 @@ function Register() {
                         className={`${inputClass} pr-9`}
                         required
                       />
+
                       <button
                         type="button"
                         onClick={() => setShowConfirmPassword((prev) => !prev)}
@@ -250,19 +253,11 @@ function Register() {
                   </div>
                 </div>
 
-                {/* Submit Button */}
+                {/* Submit */}
                 <button
                   type="submit"
                   disabled={loading}
-                  className="
-                    mt-2 flex h-11 w-full items-center justify-center gap-2
-                    rounded-lg
-                    bg-[#1E242B] hover:bg-[#11151A]
-                    text-sm font-semibold text-white
-                    active:scale-[0.99]
-                    transition-all cursor-pointer
-                    disabled:cursor-not-allowed disabled:opacity-60
-                  "
+                  className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-[#1E242B] hover:bg-[#11151A] text-sm font-semibold text-white active:scale-[0.99] transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {loading ? (
                     <>
@@ -275,7 +270,6 @@ function Register() {
                 </button>
               </form>
 
-              {/* Login Link */}
               <p className="mt-6 text-center text-xs sm:text-sm text-zinc-500">
                 Already have an account?{" "}
                 <Link
@@ -288,7 +282,7 @@ function Register() {
             </div>
           </section>
 
-          {/* Right: Bright Grocery Image + Pastel Peach Corner Accent */}
+          {/* Grocery Image */}
           <section className="relative hidden lg:block bg-[#F3F6F6] overflow-hidden">
             <img
               src={GROCERY_REGISTER_IMAGE}
@@ -298,7 +292,6 @@ function Register() {
 
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/10 via-transparent to-transparent" />
 
-            {/* Pastel Peach Organic Corner Wave */}
             <div className="absolute -bottom-10 -right-10 flex h-56 w-80 flex-col items-end justify-center rounded-tl-[130px] bg-[#FDD5D2] pr-14 pb-8 pl-12 text-right">
               <p className="text-2xl font-bold leading-snug tracking-tight text-[#1E242B]">
                 You are in the

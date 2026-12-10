@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+
 import { useLocation, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 
@@ -26,8 +27,14 @@ export interface DeliveryPartner {
 interface AuthContextType {
   user: User | null;
   deliveryPartner: DeliveryPartner | null;
-  /** True until the session for the CURRENT area (customer or delivery) is known. */
   loading: boolean;
+
+  register: (
+    name: string,
+    email: string,
+    password: string,
+    phone: string,
+  ) => Promise<void>;
 
   login: (email: string, password: string) => Promise<void>;
   deliveryLogin: (email: string, password: string) => Promise<void>;
@@ -49,27 +56,48 @@ const scopeForPath = (pathname: string): AuthScope =>
 export function AuthProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+
   const scope = scopeForPath(pathname);
 
   const [user, setUser] = useState<User | null>(null);
+
   const [deliveryPartner, setDeliveryPartner] =
     useState<DeliveryPartner | null>(null);
 
-  // Tracks which sessions have been checked, so each area only
-  // hits its own /me endpoint (no guaranteed-401 on the other one).
   const [checked, setChecked] = useState<Record<AuthScope, boolean>>({
     customer: false,
     delivery: false,
   });
+
   const requested = useRef<Record<AuthScope, boolean>>({
     customer: false,
     delivery: false,
   });
 
-  const markChecked = (s: AuthScope) =>
-    setChecked((prev) => ({ ...prev, [s]: true }));
+  const markChecked = useCallback((currentScope: AuthScope) => {
+    setChecked((previous) => ({
+      ...previous,
+      [currentScope]: true,
+    }));
+  }, []);
 
-  // ---------------- Customer ----------------
+  // ---------------- Customer Registration ----------------
+  const register = async (
+    name: string,
+    email: string,
+    password: string,
+    phone: string,
+  ) => {
+    const response = await api.post("/api/auth/register", {
+      username: name,
+      email,
+      password,
+      phone,
+    });
+
+    toast.success(response.data?.message || "Account created successfully!");
+  };
+  // ---------------- Customer Authentication ----------------
 
   const refreshUser = useCallback(async () => {
     try {
@@ -81,14 +109,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = async (email: string, password: string) => {
-    const response = await api.post("/api/auth/login", { email, password });
+    const response = await api.post("/api/auth/login", {
+      email,
+      password,
+    });
+
     const { data: profile } = await api.get("/api/auth/me");
 
-    if (!profile) throw new Error("Unable to fetch customer profile");
+    if (!profile) {
+      throw new Error("Unable to fetch customer profile");
+    }
 
     setUser(profile);
     markChecked("customer");
+
     toast.success(response.data?.message || "Login successful");
+
     navigate("/");
   };
 
@@ -104,7 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // ---------------- Delivery partner ----------------
+  // ---------------- Delivery Partner Authentication ----------------
 
   const refreshDeliveryPartner = useCallback(async () => {
     try {
@@ -120,13 +156,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       email,
       password,
     });
+
     const { data: profile } = await api.get("/api/delivery/auth/me");
 
-    if (!profile) throw new Error("Unable to fetch delivery partner profile");
+    if (!profile) {
+      throw new Error("Unable to fetch delivery partner profile");
+    }
 
     setDeliveryPartner(profile);
     markChecked("delivery");
+
     toast.success(response.data?.message || "Login successful");
+
     navigate("/delivery");
   };
 
@@ -142,30 +183,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // ---------------- Restore session for the current area (once per area) ----------------
+  // ---------------- Restore Session ----------------
 
   useEffect(() => {
     if (requested.current[scope]) return;
+
     requested.current[scope] = true;
 
     const restore =
       scope === "delivery" ? refreshDeliveryPartner() : refreshUser();
 
     void restore.finally(() => markChecked(scope));
-  }, [scope, refreshUser, refreshDeliveryPartner]);
+  }, [scope, refreshUser, refreshDeliveryPartner, markChecked]);
 
-  // ---------------- Session expiry events from the axios layer ----------------
+  // ---------------- Session Expiry Events ----------------
 
   useEffect(() => {
     const onCustomerExpired = () => setUser(null);
     const onDeliveryExpired = () => setDeliveryPartner(null);
 
     window.addEventListener(SESSION_EXPIRED_EVENT.customer, onCustomerExpired);
+
     window.addEventListener(SESSION_EXPIRED_EVENT.delivery, onDeliveryExpired);
 
     return () => {
-      window.removeEventListener(SESSION_EXPIRED_EVENT.customer, onCustomerExpired);
-      window.removeEventListener(SESSION_EXPIRED_EVENT.delivery, onDeliveryExpired);
+      window.removeEventListener(
+        SESSION_EXPIRED_EVENT.customer,
+        onCustomerExpired,
+      );
+
+      window.removeEventListener(
+        SESSION_EXPIRED_EVENT.delivery,
+        onDeliveryExpired,
+      );
     };
   }, []);
 
@@ -175,10 +225,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         user,
         deliveryPartner,
         loading: !checked[scope],
+
+        register,
+
         login,
         deliveryLogin,
+
         logout,
         deliveryLogout,
+
         refreshUser,
         refreshDeliveryPartner,
       }}
@@ -190,6 +245,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (!context) throw new Error("useAuth must be used within AuthProvider");
+
+  if (!context) {
+    throw new Error("useAuth must be used within AuthProvider");
+  }
+
   return context;
 }
