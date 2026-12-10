@@ -1,9 +1,17 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { ArrowLeftIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ImagePlusIcon,
+  LeafIcon,
+  Loader2Icon,
+  PackagePlusIcon,
+  XIcon,
+} from "lucide-react";
+import toast from "react-hot-toast";
+
 import Loading from "../../components/Loading";
 import api from "../../config/api";
-import toast from "react-hot-toast";
 
 interface Category {
   id: number;
@@ -95,7 +103,6 @@ export default function AdminProductForm() {
 
         if (isEdit && id) {
           const productResponse = await api.get(`/api/products/${id}`);
-
           const product: ProductResponse =
             productResponse.data?.data ?? productResponse.data;
 
@@ -204,14 +211,12 @@ export default function AdminProductForm() {
         const uploadData = new FormData();
         uploadData.append("image", imageFile);
 
-        // Confirm this path against your Cloudinary controller.
         const uploadResponse = await api.post(
           "/api/cloudinary/upload",
           uploadData,
         );
 
         const uploadResult = uploadResponse.data?.data ?? uploadResponse.data;
-
         finalImageUrl = uploadResult?.url ?? "";
       }
 
@@ -250,200 +255,252 @@ export default function AdminProductForm() {
     }
   };
 
+  const inputClass =
+    "h-11 w-full rounded-xl border border-zinc-200/80 bg-zinc-50/60 px-3.5 text-sm font-normal text-zinc-700 placeholder:text-zinc-400 outline-none transition-all duration-200 hover:bg-zinc-50 focus:border-emerald-300 focus:bg-white focus:ring-4 focus:ring-emerald-500/5";
+
+  const labelClass = "mb-1.5 block text-xs font-normal text-zinc-500";
+
   if (loading) return <Loading />;
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-app-border bg-white shadow-sm">
-      <div className="flex items-center gap-4 border-b border-app-border px-6 py-5">
-        <Link
-          to="/admin/products"
-          className="rounded-lg bg-zinc-100 p-2 text-zinc-500 transition-colors hover:bg-zinc-200"
-        >
-          <ArrowLeftIcon className="size-5" />
-        </Link>
-
-        <h2 className="text-xl font-semibold text-zinc-900">
-          {isEdit ? "Edit Product" : "New Product"}
-        </h2>
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-6 p-6">
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div>
-            <label className="mb-2 block text-sm font-medium text-zinc-700">
-              Name
-            </label>
-            <input
-              required
-              type="text"
-              value={formData.name}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  name: e.target.value,
-                })
-              }
-              className="w-full rounded-lg border border-zinc-200 px-4 py-2.5 outline-none transition-all focus:border-app-green focus:ring-1 focus:ring-app-green"
-            />
-          </div>
+    <div className="w-full min-w-0 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <Link
+            to="/admin/products"
+            aria-label="Back to products"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full border border-zinc-200/70 bg-white text-zinc-600 transition-all duration-200 hover:border-zinc-300/80 hover:bg-zinc-50 active:scale-95"
+          >
+            <ArrowLeftIcon className="size-4 stroke-[1.75]" />
+          </Link>
 
           <div>
-            <label className="mb-2 block text-sm font-medium text-zinc-700">
-              Category
-            </label>
-            <select
-              required
-              value={formData.categoryId}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  categoryId: e.target.value,
-                })
-              }
-              className="w-full rounded-lg border border-zinc-200 bg-white px-4 py-2.5 outline-none transition-all focus:border-app-green focus:ring-1 focus:ring-app-green"
-            >
-              <option value="">Select a category</option>
-              {categories.map((category) => (
-                <option key={category.id} value={category.id}>
-                  {category.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="mb-2 block text-sm font-medium text-zinc-700">
-              Price (₹)
-            </label>
-            <input
-              required
-              type="number"
-              step="0.01"
-              min="0.01"
-              value={formData.price}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  price: e.target.value,
-                })
-              }
-              className="w-full rounded-lg border border-zinc-200 px-4 py-2.5 outline-none transition-all focus:border-app-green focus:ring-1 focus:ring-app-green"
-            />
-          </div>
-
-          <div>
-            <label className="mb-2 block text-sm font-medium text-zinc-700">
-              Original Price (₹)
-            </label>
-            <input
-              type="number"
-              step="0.01"
-              min="0"
-              value={formData.originalPrice}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  originalPrice: e.target.value,
-                })
-              }
-              className="w-full rounded-lg border border-zinc-200 px-4 py-2.5 outline-none transition-all focus:border-app-green focus:ring-1 focus:ring-app-green"
-            />
-          </div>
-
-          <div>
-            <label className="mb-2 block text-sm font-medium text-zinc-700">
-              Discount (%)
-            </label>
-            <input
-              type="number"
-              min="0"
-              max="100"
-              step="1"
-              value={formData.discountPercent}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  discountPercent: e.target.value,
-                })
-              }
-              className="w-full rounded-lg border border-zinc-200 px-4 py-2.5 outline-none transition-all focus:border-app-green focus:ring-1 focus:ring-app-green"
-            />
-          </div>
-
-          <div>
-            <label className="mb-2 block text-sm font-medium text-zinc-700">
-              Unit
-            </label>
-            <input
-              required
-              type="text"
-              placeholder="e.g. kg, piece, liter"
-              value={formData.unit}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  unit: e.target.value,
-                })
-              }
-              className="w-full rounded-lg border border-zinc-200 px-4 py-2.5 outline-none transition-all focus:border-app-green focus:ring-1 focus:ring-app-green"
-            />
-          </div>
-
-          <div>
-            <label className="mb-2 block text-sm font-medium text-zinc-700">
-              Stock
-            </label>
-            <input
-              required
-              type="number"
-              min="0"
-              step="1"
-              value={formData.stock}
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  stock: e.target.value,
-                })
-              }
-              className="w-full rounded-lg border border-zinc-200 px-4 py-2.5 outline-none transition-all focus:border-app-green focus:ring-1 focus:ring-app-green"
-            />
-          </div>
-
-          <div className="md:col-span-2">
-            <label className="mb-2 block text-sm font-medium text-zinc-700">
-              Product Image
-            </label>
-
-            <div className="flex flex-wrap items-center gap-4">
-              {previewUrl && (
-                <div className="size-20 shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-app-cream">
-                  <img
-                    src={previewUrl}
-                    alt="Product preview"
-                    className="size-full object-cover"
-                  />
-                </div>
-              )}
-
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(e) => setImageFile(e.target.files?.[0] ?? null)}
-                className="w-full rounded-lg border border-zinc-200 px-4 py-2.5 outline-none transition-all file:mr-4 file:rounded-lg file:border-0 file:bg-app-orange file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-orange-600"
-              />
-            </div>
-            <p className="mt-1 text-xs text-zinc-400">
-              JPG, PNG or WebP. Maximum size 2 MB.
+            <h1 className="text-xl font-medium tracking-tight text-zinc-800 sm:text-2xl">
+              {isEdit ? "Edit Product" : "Add New Product"}
+            </h1>
+            <p className="mt-0.5 text-xs font-normal text-zinc-400 sm:text-sm">
+              {isEdit
+                ? "Update product pricing, stock, and storefront details."
+                : "Create a new product listing for your InstantCart catalog."}
             </p>
           </div>
+        </div>
+      </div>
 
-          <div className="md:col-span-2">
-            <label className="mb-2 block text-sm font-medium text-zinc-700">
+      <form
+        onSubmit={handleSubmit}
+        className="overflow-hidden rounded-2xl border border-zinc-200/60 bg-white"
+      >
+        <div className="space-y-6 p-5 sm:p-7">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <div>
+              <label htmlFor="name" className={labelClass}>
+                Product Name
+              </label>
+              <input
+                id="name"
+                required
+                type="text"
+                placeholder="e.g. Organic Alphonso Mangoes"
+                value={formData.name}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    name: e.target.value,
+                  })
+                }
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="categoryId" className={labelClass}>
+                Category
+              </label>
+              <select
+                id="categoryId"
+                required
+                value={formData.categoryId}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    categoryId: e.target.value,
+                  })
+                }
+                className={inputClass}
+              >
+                <option value="">Select a category</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+            <div>
+              <label htmlFor="price" className={labelClass}>
+                Selling Price (₹)
+              </label>
+              <input
+                id="price"
+                required
+                type="number"
+                step="0.01"
+                min="0.01"
+                placeholder="0.00"
+                value={formData.price}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    price: e.target.value,
+                  })
+                }
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="originalPrice" className={labelClass}>
+                Original Price (₹)
+              </label>
+              <input
+                id="originalPrice"
+                type="number"
+                step="0.01"
+                min="0"
+                placeholder="0.00"
+                value={formData.originalPrice}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    originalPrice: e.target.value,
+                  })
+                }
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="discountPercent" className={labelClass}>
+                Discount (%)
+              </label>
+              <input
+                id="discountPercent"
+                type="number"
+                min="0"
+                max="100"
+                step="1"
+                placeholder="0"
+                value={formData.discountPercent}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    discountPercent: e.target.value,
+                  })
+                }
+                className={inputClass}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+            <div>
+              <label htmlFor="unit" className={labelClass}>
+                Unit
+              </label>
+              <input
+                id="unit"
+                required
+                type="text"
+                placeholder="e.g. kg, 500g, piece, liter"
+                value={formData.unit}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    unit: e.target.value,
+                  })
+                }
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="stock" className={labelClass}>
+                Available Stock
+              </label>
+              <input
+                id="stock"
+                required
+                type="number"
+                min="0"
+                step="1"
+                placeholder="0"
+                value={formData.stock}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    stock: e.target.value,
+                  })
+                }
+                className={inputClass}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className={labelClass}>Product Image</label>
+
+            <div className="flex flex-col gap-4 rounded-2xl border border-dashed border-zinc-200 bg-zinc-50/50 p-4 sm:flex-row sm:items-center">
+              <div className="relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-zinc-200/70 bg-white">
+                {previewUrl ? (
+                  <>
+                    <img
+                      src={previewUrl}
+                      alt="Product preview"
+                      className="size-full object-contain p-1.5"
+                    />
+                    {imageFile && (
+                      <button
+                        type="button"
+                        onClick={() => setImageFile(null)}
+                        aria-label="Remove selected image"
+                        className="absolute top-1 right-1 flex size-6 cursor-pointer items-center justify-center rounded-full bg-zinc-800/70 text-white transition-colors hover:bg-rose-500"
+                      >
+                        <XIcon className="size-3.5" />
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <ImagePlusIcon className="size-6 stroke-[1.5] text-zinc-300" />
+                )}
+              </div>
+
+              <div className="min-w-0 flex-1 space-y-2">
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => setImageFile(e.target.files?.[0] ?? null)}
+                  className="block w-full text-xs font-normal text-zinc-500 file:mr-3 file:cursor-pointer file:rounded-full file:border-0 file:bg-emerald-50 file:px-4 file:py-2 file:text-xs file:font-medium file:text-emerald-700 file:transition-colors hover:file:bg-emerald-100/80"
+                />
+                <p className="text-xs font-normal text-zinc-400">
+                  Supported formats: JPG, PNG, or WebP. Maximum file size 2 MB.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="description" className={labelClass}>
               Description
             </label>
             <textarea
+              id="description"
               required
               rows={4}
+              placeholder="Write a clear description of the product, origin, or freshness details..."
               value={formData.description}
               onChange={(e) =>
                 setFormData({
@@ -451,17 +508,28 @@ export default function AdminProductForm() {
                   description: e.target.value,
                 })
               }
-              className="w-full resize-none rounded-lg border border-zinc-200 px-4 py-2.5 outline-none transition-all focus:border-app-green focus:ring-1 focus:ring-app-green"
+              className="w-full resize-none rounded-xl border border-zinc-200/80 bg-zinc-50/60 px-3.5 py-3 text-sm font-normal text-zinc-700 placeholder:text-zinc-400 outline-none transition-all duration-200 hover:bg-zinc-50 focus:border-emerald-300 focus:bg-white focus:ring-4 focus:ring-emerald-500/5"
             />
           </div>
 
-          <div className="flex items-center gap-3">
-            <label
-              htmlFor="isOrganic"
-              className="cursor-pointer text-sm font-medium text-zinc-700"
-            >
-              Organic
-            </label>
+          <div className="flex items-center justify-between gap-4 rounded-2xl border border-emerald-100/80 bg-emerald-50/40 px-4 py-3.5">
+            <div className="flex items-center gap-3">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100/80">
+                <LeafIcon className="size-4.5 stroke-[1.75]" />
+              </div>
+              <div>
+                <label
+                  htmlFor="isOrganic"
+                  className="block cursor-pointer text-sm font-medium text-zinc-800"
+                >
+                  Organic Product
+                </label>
+                <p className="text-xs font-normal text-zinc-400">
+                  Highlight this item with an organic badge on the storefront.
+                </p>
+              </div>
+            </div>
+
             <input
               type="checkbox"
               id="isOrganic"
@@ -472,18 +540,35 @@ export default function AdminProductForm() {
                   isOrganic: e.target.checked,
                 })
               }
-              className="size-5 cursor-pointer rounded border-zinc-300 text-app-green focus:ring-app-green"
+              className="size-4.5 shrink-0 cursor-pointer rounded border-zinc-300 accent-emerald-600"
             />
           </div>
         </div>
 
-        <div className="flex justify-end border-t border-app-border pt-6">
+        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-zinc-100 bg-zinc-50/50 px-5 py-4 sm:px-7">
+          <Link
+            to="/admin/products"
+            className="rounded-full border border-zinc-200/80 bg-white px-5 py-2 text-sm font-medium text-zinc-500 transition-colors duration-200 hover:bg-zinc-50"
+          >
+            Cancel
+          </Link>
+
           <button
             disabled={saving}
             type="submit"
-            className="rounded-lg bg-app-orange px-6 py-2.5 font-medium text-white transition-colors hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-full bg-emerald-600/90 px-6 py-2 text-sm font-medium text-white shadow-xs transition-all duration-200 hover:bg-emerald-600 active:scale-95 disabled:cursor-not-allowed disabled:opacity-55"
           >
-            {saving ? "Saving..." : isEdit ? "Update Product" : "Save Product"}
+            {saving ? (
+              <>
+                <Loader2Icon className="size-4 animate-spin" />
+                Saving...
+              </>
+            ) : (
+              <>
+                <PackagePlusIcon className="size-4 stroke-[1.75]" />
+                {isEdit ? "Update Product" : "Save Product"}
+              </>
+            )}
           </button>
         </div>
       </form>

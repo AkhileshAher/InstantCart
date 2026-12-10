@@ -21,8 +21,8 @@ function SearchResults() {
 
         setLoading(true);
 
-        api.get(`/products/search?q=${encodeURIComponent(query)}`)
-            .then((res) => setProducts(res.data))
+        api.get(`/api/products/search?q=${encodeURIComponent(query)}`)
+            .then((res) => setProducts(res.data.data))
             .catch((error: any) => toast.error(error?.response?.data?.message || error?.message || "Search failed"))
             .finally(() => setLoading(false));
     }, [query]);

@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import type { Address } from "../types";
 import { MapPinIcon, PlusIcon } from "lucide-react";
+import toast from "react-hot-toast";
+
 import Loading from "../components/Loading";
 import AddressCard from "../components/AddressCard";
 import AddressForm from "../components/AddressForm";
 import api from "../config/api";
-import toast from "react-hot-toast";
 
 function Addresses() {
   const [addresses, setAddresses] = useState<Address[]>([]);
@@ -148,21 +149,27 @@ function Addresses() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-app-cream">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex items-center justify-between mb-8">
-          <h1 className="text-2xl font-semibold text-app-green">
-            My Addresses
-          </h1>
+    <div className="min-h-screen bg-[#FAFBFB] text-zinc-700">
+      <div className="mx-auto max-w-5xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 className="text-xl font-medium tracking-tight text-zinc-800 sm:text-2xl">
+              My Addresses
+            </h1>
+            <p className="mt-1 text-xs font-normal text-zinc-400 sm:text-sm">
+              Manage your saved delivery locations for faster checkout.
+            </p>
+          </div>
 
           <button
+            type="button"
             onClick={() => {
               resetForm();
               setShowForm(true);
             }}
-            className="px-4 py-2 bg-app-green text-white text-sm font-semibold rounded-xl hover:bg-app-green-light transition-colors flex items-center gap-2"
+            className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-emerald-600/90 px-4 py-2 text-xs font-medium text-white shadow-xs transition-all duration-200 hover:bg-emerald-600 active:scale-95 sm:text-sm"
           >
-            <PlusIcon className="size-4" />
+            <PlusIcon className="size-4 stroke-[1.75]" />
             Add Address
           </button>
         </div>
@@ -180,17 +187,33 @@ function Addresses() {
         {loading ? (
           <Loading />
         ) : addresses.length === 0 ? (
-          <div className="text-center py-16">
-            <MapPinIcon className="size-16 text-app-border mx-auto mb-4" />
-            <h2 className="text-lg font-semibold text-app-green mb-2">
+          <div className="rounded-2xl border border-zinc-200/60 bg-white px-4 py-16 text-center">
+            <div className="mx-auto mb-3.5 flex size-12 items-center justify-center rounded-2xl bg-zinc-50 text-zinc-300 ring-1 ring-zinc-100">
+              <MapPinIcon className="size-6 stroke-[1.5]" />
+            </div>
+
+            <h2 className="text-base font-medium text-zinc-700">
               No addresses saved
             </h2>
-            <p className="text-sm text-app-text-light">
-              Add an address for faster checkout
+
+            <p className="mt-1 text-sm font-normal text-zinc-400">
+              Add an address for faster checkout.
             </p>
+
+            <button
+              type="button"
+              onClick={() => {
+                resetForm();
+                setShowForm(true);
+              }}
+              className="mt-5 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-emerald-50 px-4 py-2 text-xs font-medium text-emerald-700 ring-1 ring-emerald-200/70 transition-all duration-200 hover:bg-emerald-100/70 active:scale-95"
+            >
+              <PlusIcon className="size-3.5 stroke-[1.75]" />
+              Add your first address
+            </button>
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {addresses.map((addr) => (
               <AddressCard
                 key={addr.id}
