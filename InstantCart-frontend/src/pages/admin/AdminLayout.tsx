@@ -1,11 +1,11 @@
 import { Navigate, NavLink, Outlet } from "react-router-dom";
 import {
-  PlusIcon,
-  PackageSearchIcon,
-  ShoppingBagIcon,
-  LogOutIcon,
   BarChart3Icon,
+  LogOutIcon,
+  PackageSearchIcon,
+  PlusIcon,
   ShieldIcon,
+  ShoppingBagIcon,
   TruckIcon,
 } from "lucide-react";
 
@@ -34,45 +34,57 @@ export default function AdminLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-app-cream">
-      <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-8 sm:px-6 lg:flex-row lg:px-8">
-        <aside className="h-fit w-full shrink-0 rounded-2xl border border-app-border bg-white p-4 lg:w-64">
-          <div className="mb-4 border-b border-app-border pb-4">
-            <h2 className="flex items-center gap-2 px-2 text-lg font-semibold text-app-green">
-              <ShieldIcon className="size-5 text-green-900" />
-              Admin Panel
-            </h2>
+    <div className="min-h-screen bg-[#FAFBFB] text-zinc-700">
+      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:gap-8 lg:px-8 lg:py-8">
+        <aside className="h-fit w-full shrink-0 rounded-2xl border border-zinc-200/60 bg-white p-4 lg:sticky lg:top-24 lg:w-64">
+          <div className="mb-4 flex items-center justify-between border-b border-zinc-100 pb-4 lg:block">
+            <div className="flex items-center gap-3">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50/80 text-emerald-600 ring-1 ring-emerald-100/70">
+                <ShieldIcon className="size-4.5 stroke-[1.75]" />
+              </div>
 
-            <p className="mt-1 px-2 text-xs text-app-text-light">
-              Logged in as {user.role}
-            </p>
+              <div className="min-w-0">
+                <h2 className="truncate text-base font-medium tracking-tight text-zinc-800">
+                  Admin Panel
+                </h2>
+                <p className="truncate text-xs font-normal text-zinc-400">
+                  {user.name || user.role}
+                </p>
+              </div>
+            </div>
+
+            <span className="inline-flex rounded-full bg-orange-50/80 px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-orange-500 ring-1 ring-orange-100/70 lg:mt-3">
+              {user.role}
+            </span>
           </div>
 
-          <nav className="flex flex-col gap-1.5">
+          <nav className="flex flex-row gap-1.5 overflow-x-auto pb-1 no-scrollbar lg:flex-col lg:overflow-visible lg:pb-0">
             {adminLinkData.map((link) => (
               <NavLink
                 key={link.to}
                 to={link.to}
                 end={link.to === "/admin"}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 rounded-md p-2.5 text-sm transition-colors ${
+                  `flex shrink-0 items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-200 ${
                     isActive
-                      ? "bg-app-green text-white"
-                      : "text-app-text-light hover:bg-orange-50 hover:text-zinc-900"
+                      ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/70"
+                      : "text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700"
                   }`
                 }
               >
-                <link.icon className="size-4" />
-                {link.label}
+                <link.icon className="size-4 shrink-0 stroke-[1.75]" />
+                <span>{link.label}</span>
               </NavLink>
             ))}
 
+            <div className="my-1.5 hidden border-t border-zinc-100 lg:block" />
+
             <NavLink
               to="/"
-              className="flex items-center gap-3 rounded-md p-2.5 text-sm text-app-text-light transition-colors hover:bg-orange-50 hover:text-zinc-900"
+              className="flex shrink-0 items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-medium text-rose-500 transition-colors duration-200 hover:bg-rose-50/70 hover:text-rose-600"
             >
-              <LogOutIcon className="size-4" />
-              Exit
+              <LogOutIcon className="size-4 shrink-0 stroke-[1.75]" />
+              <span>Exit</span>
             </NavLink>
           </nav>
         </aside>

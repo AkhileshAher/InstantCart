@@ -1,7 +1,4 @@
-
-import axios, {
-  type InternalAxiosRequestConfig,
-} from "axios";
+import axios, { type InternalAxiosRequestConfig } from "axios";
 
 const BASE_URL = import.meta.env.VITE_BASE_URL;
 
@@ -11,133 +8,103 @@ declare module "axios" {
   }
 }
 
-const api = axios.create({
+export type AuthScope = "customer" | "delivery";
+
+const clientOptions = {
   baseURL: BASE_URL,
   withCredentials: true,
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
-
-// Separate instance prevents refresh interceptor recursion.
-const refreshApi = axios.create({
-  baseURL: BASE_URL,
-  withCredentials: true,
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
-
-let refreshPromise: Promise<boolean> | null = null;
-
-const getRequestPath = (
-  config: InternalAxiosRequestConfig
-): string => {
-  return (config.url ?? "").split("?")[0].replace(/\/+$/, "");
+  headers: { "Content-Type": "application/json" },
 };
 
-// Public endpoints that do not require authentication.
-const isPublicRequest = (
-  config: InternalAxiosRequestConfig
-): boolean => {
+// Main instance (has the refresh interceptor)
+const api = axios.create(clientOptions);
+
+// Plain instance for refresh calls (no interceptors, so no recursion)
+const refreshApi = axios.create(clientOptions);
+
+const REFRESH_ENDPOINT: Record<AuthScope, string> = {
+  customer: "/api/auth/refresh",
+  delivery: "/api/delivery/auth/refresh",
+};
+
+export const SESSION_EXPIRED_EVENT: Record<AuthScope, string> = {
+  customer: "auth:session-expired",
+  delivery: "delivery:session-expired",
+};
+
+const AUTH_ENDPOINTS = new Set([
+  "/api/auth/login",
+  "/api/auth/register",
+  "/api/auth/verify-registration",
+  "/api/auth/refresh",
+  "/api/auth/logout",
+  "/api/delivery/auth/login",
+  "/api/delivery/auth/refresh",
+  "/api/delivery/auth/logout",
+]);
+
+// One in-flight refresh per scope; concurrent 401s share it.
+const inFlight: Record<AuthScope, Promise<boolean> | null> = {
+  customer: null,
+  delivery: null,
+};
+
+const getPath = (config: InternalAxiosRequestConfig): string =>
+  (config.url ?? "").split("?")[0].replace(/\/+$/, "");
+
+const getScope = (config: InternalAxiosRequestConfig): AuthScope =>
+  getPath(config).startsWith("/api/delivery/") ? "delivery" : "customer";
+
+const skipsRefresh = (config: InternalAxiosRequestConfig): boolean => {
+  const path = getPath(config);
   const method = (config.method ?? "get").toLowerCase();
-  const path = getRequestPath(config);
 
-  // Authentication endpoints
-  const authEndpoints = [
-    "/api/auth/login",
-    "/api/auth/register",
-    "/api/auth/verify-registration",
-    "/api/auth/refresh",
-    "/api/auth/logout",
-  ];
+  if (AUTH_ENDPOINTS.has(path)) return true;
 
-  if (authEndpoints.includes(path)) {
-    return true;
-  }
-
-  // Public product and category GET requests
-  if (
+  return (
     method === "get" &&
-    (
-      path === "/api/products" ||
+    (path === "/api/products" ||
       path.startsWith("/api/products/") ||
-      path === "/api/categories"
-    )
-  ) {
-    return true;
-  }
-
-  return false;
+      path === "/api/categories")
+  );
 };
 
-// Do not refresh the token for these requests.
-const shouldSkipRefresh = (
-  config: InternalAxiosRequestConfig
-): boolean => {
-  return isPublicRequest(config);
+const refreshSession = (scope: AuthScope): Promise<boolean> => {
+  if (!inFlight[scope]) {
+    inFlight[scope] = refreshApi
+      .post(REFRESH_ENDPOINT[scope])
+      .then(() => true)
+      .catch(() => false)
+      .finally(() => {
+        inFlight[scope] = null;
+      });
+  }
+  return inFlight[scope]!;
 };
 
 api.interceptors.response.use(
   (response) => response,
-
   async (error) => {
-    const originalRequest = error.config as
-      | InternalAxiosRequestConfig
-      | undefined;
+    const original = error.config as InternalAxiosRequestConfig | undefined;
 
-    if (!originalRequest) {
+    if (
+      !original ||
+      error.response?.status !== 401 ||
+      original._retry ||
+      skipsRefresh(original)
+    ) {
       return Promise.reject(error);
     }
 
-    // Only handle unauthorized errors.
-    if (error.response?.status !== 401) {
-      return Promise.reject(error);
+    original._retry = true;
+    const scope = getScope(original);
+
+    if (await refreshSession(scope)) {
+      return api(original);
     }
 
-    // Public APIs and auth endpoints should not trigger refresh.
-    if (shouldSkipRefresh(originalRequest)) {
-      return Promise.reject(error);
-    }
-
-    // Prevent infinite retry loops.
-    if (originalRequest._retry) {
-      return Promise.reject(error);
-    }
-
-    originalRequest._retry = true;
-
-    try {
-      if (!refreshPromise) {
-        refreshPromise = refreshApi
-          .post("/api/auth/refresh")
-          .then(() => true)
-          .catch(() => false)
-          .finally(() => {
-            refreshPromise = null;
-          });
-      }
-
-      const refreshed = await refreshPromise;
-
-      if (!refreshed) {
-        window.dispatchEvent(
-          new Event("auth:session-expired")
-        );
-
-        return Promise.reject(error);
-      }
-
-      // Retry original request with the refreshed cookie.
-      return api(originalRequest);
-
-    } catch {
-      window.dispatchEvent(
-        new Event("auth:session-expired")
-      );
-
-      return Promise.reject(error);
-    }
+    window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT[scope]));
+    return Promise.reject(error);
   }
 );
 
